@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather + Clock Overlay</title>
+<style>
+  body {
+    margin: 0;
+    padding: 0;
+    background: rgba(0,0,0,0);
+    font-family: Arial, sans-serif;
+  }
+
+  .weather-bar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    width: 100%;
+    max-width: 1280px;
+    padding: 10px 20px;
+    background: rgba(0,0,0,0);
+  }
+
+  .item { text-align: center; margin: 0 10px; }
+  .temp { font-size: 48px; font-weight: 700; color: #00ffff; }
+  .location { font-size: 20px; font-weight: 600; color: #ffffff; }
+  .condition { font-size: 20px; font-weight: 500; color: #00ff88; }
+  .detail { font-size: 16px; color: #ffffff; opacity: 0.9; margin-top: 2px; }
+  .clock { font-size: 28px; font-weight: 700; color: #ffffff; }
+</style>
+</head>
+<body>
+
+<div class="weather-bar">
+  <div class="item">
+    <div class="location">The Villages, FL</div>
+    <div id="temp" class="temp">--°</div>
+  </div>
+  <div class="item">
+    <div id="cond" class="condition">Loading…</div>
+    <div id="wind" class="detail">Wind: —</div>
+  </div>
+  <div class="item">
+    <div id="clock" class="clock">--:--:-- AM</div>
+  </div>
+</div>
+
+<script>
+// Wait until DOM is loaded
+window.addEventListener('DOMContentLoaded', () => {
+
+  // ----------------- Weather -----------------
+  async function fetchWeather() {
+    try {
+      const url = "https://api.open-meteo.com/v1/forecast?latitude=28.927&longitude=-81.972&current_weather=true&timezone=auto";
+      const res = await fetch(url);
+      const data = await res.json();
+      const w = data.current_weather;
+
+      const tempF = Math.round((w.temperature * 9/5) + 32);
+      const windMph = Math.round(w.windspeed * 2.23694);
+      const code = w.weathercode;
+
+      const conditions = {
+        0: "Clear ☀️", 1: "Mostly Clear 🌤️", 2: "Partly Cloudy ⛅", 3: "Cloudy ☁️",
+        45: "Fog 🌫️", 48: "Fog 🌫️", 51: "Light Drizzle 🌦️", 61: "Rain 🌧️",
+        63: "Rain 🌧️", 65: "Heavy Rain ⛈️", 80: "Showers 🌦️", 95: "Storm ⛈️"
+      };
+
+      document.getElementById("temp").textContent = tempF + "°";
+      document.getElementById("cond").textContent = conditions[code] || "Weather";
+      document.getElementById("wind").textContent = "Wind: " + windMph + " mph";
+    } catch (err) {
+      document.getElementById("cond").textContent = "Error loading";
+    }
+  }
+
+  fetchWeather();
+  setInterval(fetchWeather, 300000);
+
+  // ----------------- 12-Hour Clock -----------------
+  function updateClock() {
+    const now = new Date();
+    let h = now.getHours();
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    const ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12;
+    h = h ? h : 12;
+    document.getElementById("clock").textContent = `${h}:${m}:${s} ${ampm}`;
+  }
+
+  // Update clock every second
+  updateClock();
+  setInterval(updateClock, 1000);
+
+});
+</script>
+
+</body>
+</html>
